@@ -66,6 +66,8 @@
   .seg input:checked + span { font-weight: bold; }
   .seg label:has(input:checked) { border-color: var(--accent); background: var(--paper); }
   .isbnbtn { flex: 0 0 auto; border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 9px 12px; font-size: 14px; }
+  .scanbtn { display: block; width: 100%; border-color: var(--accent); color: var(--ink); font-size: 15px; padding: 11px 10px; }
+  .scanbtn.on { background: var(--accent); color: #fff; }
   .isbnmsg { font-size: 12px; color: var(--sub); margin-top: 4px; min-height: 1em; }
   .wantbtn { margin-top: 8px; border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 999px; padding: 3px 12px; font-size: 12px; }
   #stack { position: fixed; left: 0; right: 0; bottom: 0; height: 78vh; z-index: 0; pointer-events: none;
@@ -125,7 +127,7 @@
   .bars div b { display: block; background: var(--accent); border-radius: 3px 3px 0 0; margin-bottom: 3px; opacity: .85; }
   .chips span { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin: 3px; font-size: 12px; }
 
-  .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; border: none; background: var(--ink); color: var(--bg); font-size: 30px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  .fab { position: fixed; z-index: 10; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; border: none; background: var(--ink); color: var(--bg); font-size: 30px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
   body.kids .fab { background: var(--accent); color: #fff; }
 
   dialog { border: none; padding: 0; width: min(560px, 100vw); max-height: 92vh; border-radius: 16px 16px 0 0; margin: auto auto 0; background: var(--paper); color: var(--ink); }
@@ -146,7 +148,7 @@
   .btns .del { flex: 0 0 auto; color: #b44; }
   dialog.ask { border-radius: 16px; margin: auto; width: min(340px, 90vw); }
   dialog.ask p { margin: 0 0 12px; font-size: 15px; line-height: 1.7; white-space: pre-line; }
-  .tools { margin-top: 26px; font-size: 12px; color: var(--sub); text-align: center; line-height: 2.2; }
+  .tools { margin-bottom: 70px; margin-top: 26px; font-size: 12px; color: var(--sub); text-align: center; line-height: 2.2; }
   .tools button { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 12px; font-size: 12px; margin: 0 3px; }
 </style>
 </head>
@@ -156,7 +158,7 @@
 <div class="toast" id="toast"></div>
 <header><div class="wrap">
   <div class="toprow">
-    <div class="brand" id="brand">READING LOG</div>
+    <div class="brand" id="brand">読書きろく</div>
     <select class="modebtn" id="whoSel" aria-label="だれの記録"></select>
   </div>
   <div class="big"><b id="yearNum"></b><span id="countText"></span></div>
@@ -180,10 +182,10 @@
     <label><input type="radio" name="fStatus" value="want"><span id="lStWant"></span></label>
   </div>
   <label id="lIsbn"></label>
-  <div class="row">
+  <button type="button" class="isbnbtn scanbtn" id="scanBtn">バーコードを読む</button>
+  <div class="row" style="margin-top:6px">
     <input type="text" id="fIsbn" inputmode="numeric" placeholder="978…（本のうらの数字）">
     <button type="button" class="isbnbtn" id="isbnBtn">さがす</button>
-    <button type="button" class="isbnbtn" id="scanBtn">📷 読む</button>
   </div>
   <div class="isbnmsg" id="isbnMsg"></div>
   <video id="scanVideo" playsinline muted style="display:none;width:100%;border-radius:8px;margin-top:6px"></video>
@@ -231,7 +233,7 @@ const SHOP = window.SHOP || null;
 const KEY = 'yondahon-kiroku-v1' + (SHOP ? '-' + SHOP.id : '');
 const T = {
   adult: {
-    brand: 'READING LOG', mode: 'こどもの記録へ →', count: (y,n)=>`${n} BOOK${n === 1 ? '' : 'S'} IN ${y}`,
+    brand: '読書きろく', mode: 'こどもの記録へ →', count: (y,n)=>`年　${n}冊 読みました`,
     search: '題名・著者・タグでさがす', tabs: ['きろく','読みたい','さくいん','まとめ'],
     add: '本を記録する', edit: '記録を直す', title: '題名', author: '著者', pub: '出版社', isbn: 'ISBN（入れると題名などが自動で入ります）',
     stRead: '読んだ', stWant: '読みたい',
@@ -239,13 +241,13 @@ const T = {
     how: '読み方', first: 'はじめて読んだ', reread: 'もう一度（再読）',
     quote: '心に残った一文', note: 'ひとこと', tags: 'タグ（スペース区切り）', again: 'また読みたい',
     notePh: '例：昔読んだけど、こんな話だったんだ。',
-    badge: 'RE-READ', empty: 'まだ記録がありません。<br>右下の ＋ から、1冊目をどうぞ。<br>日にちを覚えていなくても大丈夫です。',
+    badge: '再読', empty: 'まだ記録がありません。<br>右下の ＋ から、1冊目をどうぞ。<br>日にちを覚えていなくても大丈夫です。',
     wantEmpty: '「いつか読みたい本」「昔の本をもう一度」を<br>ここにためておけます。<br>＋ から「読みたい」を選んでください。',
     wantDone: '読んだ！',
     goalSet: '今月の目標を決める（タップ）', goalAsk: '1か月に何冊読みたいですか？',
     goalLine: (m,n,g) => `${m}月　<b>${n}</b> / ${g}冊`,
     goalMsg: (n,g,left) => n === 0 ? `今月はまだ0冊。1冊目、何にしますか？` : n >= g ? `目標達成。いいペースです。` : `あと${left}冊。${left === 1 ? 'もうひと息。' : ''}`,
-    monthLabel: m => String(m).padStart(2,'0'), monthSub: n => `${n} BOOK${n === 1 ? '' : 'S'}`, unknown: '日付なし',
+    monthLabel: m => `${m}月`, monthSub: n => `${n}冊`, unknown: '日付なし',
     sumBars: '月ごとの冊数', sumTags: 'よく使ったタグ', sumBest: '★5の本', sumAgain: 'また読みたい本',
   },
   kids: {
@@ -267,7 +269,7 @@ const T = {
     sumBars: 'つきごとの さっすう', sumTags: 'よく つかった タグ', sumBest: '★5つの本', sumAgain: 'また よみたい本',
   }
 };
-const WD = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const WD = ['日','月','火','水','木','金','土'];
 let state = load();
 let view = 'log', editingId = null, pickStars = 0, goalEditing = false;
 const $ = id => document.getElementById(id);
@@ -316,7 +318,7 @@ function applyMode() {
   document.querySelector('meta[name=theme-color]').content = state.mode === 'kids' ? '#fff6ea' : '#f7f5f0';
   const x = t();
   if (SHOP) {
-    $('brand').innerHTML = `${esc(SHOP.name)}<small>${state.mode === 'kids' ? 'どくしょ きろく' : 'READING LOG'}</small>`;
+    $('brand').innerHTML = `${esc(SHOP.name)}<small>${state.mode === 'kids' ? 'どくしょ きろく' : '読書きろく'}</small>`;
     const col = (state.mode === 'kids' && SHOP.colorKids) || SHOP.color;
     if (col) document.body.style.setProperty('--accent', col); else document.body.style.removeProperty('--accent');
   } else $('brand').textContent = state.mode === 'kids' ? `${cur().name}の よんだ本` : x.brand;
@@ -431,7 +433,7 @@ function render() {
     main.innerHTML = `
       <div class="sum-card"><h3>${state.mode === 'kids' ? 'つみあがった本' : 'これまでに積み上げた本'}</h3>
         <div class="bigstack">${stackSvg}</div>
-        <div class="stacknum">${state.mode === 'kids' ? `ぜんぶで<b>${total}</b>さつ` : `TOTAL<b>${total}</b>BOOKS`}</div></div>
+        <div class="stacknum">${state.mode === 'kids' ? `ぜんぶで<b>${total}</b>さつ` : `ぜんぶで<b>${total}</b>冊`}</div></div>
       <div class="sum-card"><h3>${x.sumBars}（${year}）</h3><div class="bars">${per.map((n,i)=>`<div><b style="height:${n/max*70}px"></b>${n||''}<br>${i+1}</div>`).join('')}</div></div>
       <div class="sum-card"><h3>${x.sumTags}</h3><div class="chips">${topTags.map(([g,n])=>`<span>#${esc(g)} ${n}</span>`).join('') || '—'}</div></div>
       <div class="sum-card"><h3>${x.sumBest}</h3>${listOf(best)}</div>
@@ -594,35 +596,82 @@ async function lookupIsbn() {
     msg.textContent = '入りました ✓';
   } catch (e) { msg.textContent = 'つながりませんでした。電波を確認してください'; }
 }
-// カメラでバーコードを読む（対応しているスマホのみ。Androidのchromeなど）
+// カメラでバーコードを読む
+// Android(Chrome)は元からある BarcodeDetector、iPhoneなど無い機種は ZXing(無料の部品)をその時だけ読み込む(12/10〜)
 let scanStream = null;
+const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+function loadZXing() {
+  return new Promise((res, rej) => {
+    if (window.ZXing) return res();
+    const s = document.createElement('script'); s.src = ZXING_URL; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+// src(ビデオや画像)の今の1コマからバーコードの数字を読む関数を作る
+function makeZXingDetect(src) {
+  const r = new ZXing.MultiFormatReader(), hints = new Map();
+  hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13]);
+  hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+  r.setHints(hints);
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  return async () => {
+    const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
+    if (!sw || !sh) return [];
+    const w = Math.min(800, sw), h = Math.round(sh * w / sw);
+    cv.width = w; cv.height = h; cx.drawImage(src, 0, 0, w, h);
+    try {
+      const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));
+      return [r.decodeWithState(bmp).getText()];
+    } catch (e) { return []; }
+  };
+}
 async function startScan() {
-  const video = $('scanVideo');
+  const video = $('scanVideo'), msg = $('isbnMsg');
   if (scanStream) { stopScan(); return; }
-  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) {
-    $('isbnMsg').textContent = 'この機種ではまだカメラで読めません。本のうらの「978…」の数字を入れて「さがす」を押してください';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    msg.textContent = 'この機種ではカメラで読めません。本のうらの「978…」の数字を入れて「さがす」を押してください';
     return;
   }
-  try {
+  let detect;
+  if ('BarcodeDetector' in window) {
     const det = new BarcodeDetector({ formats: ['ean_13'] });
+    detect = async () => (await det.detect(video).catch(() => [])).map(c => c.rawValue);
+  } else {
+    msg.textContent = 'カメラの準備をしています…';
+    try { await loadZXing(); } catch (e) { msg.textContent = 'つながりませんでした。数字を手で入れて「さがす」を押してください'; return; }
+    detect = makeZXingDetect(video);
+  }
+  try {
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
     video.srcObject = scanStream; video.style.display = 'block'; await video.play();
-    $('isbnMsg').textContent = '978 から始まるバーコードを写してください';
+    msg.textContent = '978 から始まるバーコードを写してください';
+    $('scanBtn').classList.add('on');
+    // 10秒たっても読めないときは、番号を入れる方法を案内する(カメラはそのまま続ける)
+    const hintTimer = setTimeout(() => {
+      if (scanStream) msg.textContent = '読めないときは、バーコードの下の「978…」の番号を上の四角に入れて「さがす」を押してください';
+    }, 10000);
+    scanStream.hintTimer = hintTimer;
     const tick = async () => {
       if (!scanStream) return;
-      const codes = await det.detect(video).catch(() => []);
-      const hit = codes.find(c => /^97[89]\d{10}$/.test(c.rawValue));
-      if (hit) { $('fIsbn').value = hit.rawValue; stopScan(); lookupIsbn(); return; }
-      requestAnimationFrame(tick);
+      const hit = (await detect()).find(v => /^97[89]\d{10}$/.test(v));
+      if (hit) { $('fIsbn').value = hit; stopScan(); lookupIsbn(); return; }
+      setTimeout(tick, 150);
     };
     tick();
-  } catch (e) { $('isbnMsg').textContent = 'カメラが使えませんでした。数字を手で入れてください'; stopScan(); }
+  } catch (e) { msg.textContent = 'カメラが使えませんでした。数字を手で入れてください'; stopScan(); }
 }
 function stopScan() {
-  if (scanStream) scanStream.getTracks().forEach(t => t.stop());
-  scanStream = null; $('scanVideo').style.display = 'none';
+  if (scanStream) { clearTimeout(scanStream.hintTimer); scanStream.getTracks().forEach(t => t.stop()); }
+  scanStream = null; $('scanVideo').style.display = 'none'; $('scanBtn').classList.remove('on');
 }
 $('isbnBtn').onclick = lookupIsbn;
+// 978/979で始まる13けたを入れ終わったら、ボタンを押さなくても自動でさがす(同じ番号は1回だけ)
+let autoIsbn = '';
+$('fIsbn').addEventListener('input', () => {
+  const v = $('fIsbn').value.replace(/[^0-9]/g, '');
+  if (/^97[89]\d{10}$/.test(v) && v !== autoIsbn) { autoIsbn = v; lookupIsbn(); }
+  if (v.length < 13) autoIsbn = '';
+});
 $('scanBtn').onclick = startScan;
 $('dlg').addEventListener('close', stopScan);
 
