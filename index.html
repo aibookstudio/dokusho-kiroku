@@ -163,13 +163,13 @@
   </div>
   <div class="big"><b id="yearNum"></b><span id="countText"></span></div>
   <div class="goal" id="goalBox"></div>
-  <input class="search" id="search" type="search" placeholder="">
   <nav class="tabs">
     <button data-view="log" class="on" id="tabLog"></button>
     <button data-view="want" id="tabWant"></button>
     <button data-view="index" id="tabIndex"></button>
     <button data-view="summary" id="tabSum"></button>
   </nav>
+  <input class="search" id="search" type="search" placeholder="">
 </div></header>
 
 <main class="wrap" id="main"></main>
@@ -387,6 +387,8 @@ function render() {
   $('goalBox').innerHTML = goalHtml();
   const stackSvg = drawStack();
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  // さがす欄は「さくいん」のタブの中だけに出す(12/10 スーザンさん。上にあると本を登録する欄とまちがえやすい)
+  $('search').style.display = view === 'index' ? '' : 'none';
   const list = filtered(readBooks());
   const main = $('main');
 
@@ -715,7 +717,7 @@ async function deleteKid() {
   if (!await ask(`「${k.name}」のノートを消しますか？\n中の記録（${k.books.length}冊）も消えて、もとに戻せません。`, { ok: '消す' })) return;
   state.kids = state.kids.filter(x => x !== k); state.who = 'adult'; fix(state); save(); applyMode();
 }
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { view = b.dataset.view; render(); window.scrollTo(0,0); });
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { view = b.dataset.view; if (view !== 'index') $('search').value = ''; render(); window.scrollTo(0,0); });
 $('search').oninput = render;
 $('addBtn').onclick = () => openForm();
 $('main').addEventListener('click', e => {
